@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Brain Tumor Detection</title>
+    <style>
+       body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    color: white;
+    text-align: center;
+    margin: 0;
+}
+
+/* Bigger & cleaner container */
+.container {
+    width: 500px;
+    padding:10px 20px;
+    margin:15px auto;
+    background: rgba(30, 41, 59, 0.95);
+    border-radius: 15px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+}
+
+/* Subtitle */
+.subtitle {
+    color: #94a3b8;
+    margin-bottom: 25px;
+}
+
+/* File input styling */
+input[type="file"] {
+    width: 100%;
+    padding: 12px;
+    background: #020617;
+    border: 2px dashed #334155;
+    color: #94a3b8;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+/* Hover effect */
+input[type="file"]:hover {
+    border-color: #38bdf8;
+    background: #020617;
+}
+
+/* Button */
+button {
+    width: 100%;
+    margin-top: 25px;
+    padding: 12px;
+    background: linear-gradient(90deg, #22c55e, #16a34a);
+    border: none;
+    color: white;
+    font-size: 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+/* Button hover */
+button:hover {
+    transform: scale(1.03);
+    box-shadow: 0 5px 20px rgba(34, 197, 94, 0.4);
+}
+
+/* Image preview */
+#preview img {
+    width: 250px;
+    margin-top: 15px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+}
+
+/* Result box */
+.result-box {
+    margin-top: -15px;
+    padding: 15px;
+    border-radius: 10px;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+/* Loading */
+.loading {
+    color: #facc15;
+}
+
+/* Success */
+.success {
+    color: #22c55e;
+}
+
+/* Danger */
+.danger {
+    color: #ef4444;
+}
+/* Hide default file input */
+input[type="file"] {
+    display: none;
+}
+
+/* Custom upload box */
+.upload-box {
+    width: 100%;
+    padding: 10px;
+    background: white;
+    color: #64748b;
+    border: 2px dashed #cbd5e1;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.3s ease;
+}
+
+/* Hover effect */
+.upload-box:hover {
+    border-color: #38bdf8;
+    background: #f8fafc;
+}
+
+/* When file selected */
+.upload-box.selected {
+    color: #0f172a;
+    border-color: #22c55e;
+}
+h1{
+    margin-top:-10px;
+}
+p{
+    margin-top:-20px;
+}
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🧠 Brain Tumor Detection</h1>
+    <p class="subtitle">Upload MRI scan for AI-based analysis</p>
+    <form id="uploadForm" >
+        <label for="imageInput" class="upload-box" id="uploadBox">
+    Click or drag MRI scan here
+</label>
+<input type="file" id="imageInput" accept="image/*" required>
+        <button type="submit">Predict</button>
+    </form>
+
+    <div id="preview"></div>
+    <div id="result" class="result-box"></div>
+</div>
+
+<script>
+const form = document.getElementById("uploadForm");
+const preview = document.getElementById("preview");
+const result = document.getElementById("result");
+ 
+
+const fileInput = document.getElementById("imageInput");
+const uploadBox = document.getElementById("uploadBox");
+
+fileInput.addEventListener("change", () => {
+    if (fileInput.files.length > 0) {
+        uploadBox.classList.add("selected");
+        uploadBox.innerHTML = "✅ " + fileInput.files[0].name;
+    }
+});
+form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const file = document.getElementById("imageInput").files[0];
+    if (!file) return alert("Select image");
+
+    preview.innerHTML = `<img src="${URL.createObjectURL(file)}"/>`;
+
+    const formData = new FormData();
+    formData.append("image", file);
+
+    result.className = "result-box loading";
+    result.innerHTML = "⏳ Analyzing MRI scan using AI model...";
+
+    try {
+        const res = await fetch("predict/", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await res.json();
+
+        if (data.error) {
+            result.className = "result-box danger";
+            result.innerHTML = "❌ Invalid Image!";
+        } else {
+            const conf = (data.confidence * 100).toFixed(2);
+
+            if (data.prediction != "no_tumor") {
+                result.className = "result-box danger";
+            } else {
+                result.className = "result-box success";
+            }
+
+            result.innerHTML = `
+    🧠 ${data.prediction} <br>
+    Confidence: ${conf}% <br>
+    <small>⚠️ Not a medical diagnosis</small>
+`;
+        }
+    } catch {
+        result.className = "result-box danger";
+        result.innerHTML = "❌ Server error";
+    }
+});
+</script>
+
+</body>
+</html>
